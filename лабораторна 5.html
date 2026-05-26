@@ -3,13 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Адаптивна навігація | GamerStore</title>
+    <title>GamerStore | Магазин ігор</title>
     <style>
         /* ================= ЗМІННІ ТА БАЗОВІ СТИЛІ ================= */
         :root {
             --bg-dark: #121212;
             --bg-surface: #1e1e1e;
             --accent-color: #00ffcc;
+            --accent-hover: #00ccaa;
+            --discount-color: #ff4757;
             --text-main: #f5f5f5;
             --text-muted: #a0a0a0;
             --transition: 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
@@ -28,7 +30,7 @@
             padding-top: 70px;
         }
 
-        /* ================= ШАПКА ТА НАВІГАЦІЯ (З попереднього кроку) ================= */
+        /* ================= ШАПКА ================= */
         .header {
             position: fixed;
             top: 0;
@@ -50,69 +52,24 @@
             height: 70px;
         }
 
-        .logo {
-            font-size: 1.5rem;
-            font-weight: 700;
-            color: var(--text-main);
-            text-decoration: none;
-        }
+        .logo { font-size: 1.5rem; font-weight: 700; color: var(--text-main); text-decoration: none; }
         .logo span { color: var(--accent-color); }
 
-        .nav-menu {
-            display: flex;
-            align-items: center;
-            gap: 30px;
-        }
+        .nav-menu { display: flex; align-items: center; gap: 30px; }
+        .nav-list { display: flex; list-style: none; gap: 25px; align-items: center; }
+        .nav-link { color: var(--text-main); text-decoration: none; font-weight: 500; position: relative; padding: 8px 0; transition: color var(--transition); }
+        .nav-link::after { content: ''; position: absolute; bottom: 0; left: 0; width: 0%; height: 2px; background-color: var(--accent-color); transition: width var(--transition); }
+        .nav-link:hover { color: var(--accent-color); }
+        .nav-link:hover::after { width: 100%; }
 
-        .nav-list {
-            display: flex;
-            list-style: none;
-            gap: 25px;
-            align-items: center;
+        /* Кнопка кошика у шапці */
+        .cart-indicator {
+            display: flex; align-items: center; gap: 8px; font-weight: 600;
+            background-color: rgba(0, 255, 204, 0.1); padding: 8px 15px;
+            border-radius: 20px; color: var(--accent-color); border: 1px solid var(--accent-color);
+            cursor: pointer; transition: all var(--transition);
         }
-
-        .nav-link {
-            color: var(--text-main);
-            text-decoration: none;
-            font-weight: 500;
-            position: relative;
-            padding: 8px 0;
-            transition: color var(--transition);
-        }
-
-        .nav-link::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 0%;
-            height: 2px;
-            background-color: var(--accent-color);
-            transition: width var(--transition);
-        }
-
-        .nav-link:hover, .nav-link.active { color: var(--accent-color); }
-        .nav-link:hover::after, .nav-link.active::after { width: 100%; }
-
-        /* Пошук */
-        .search-form {
-            display: flex;
-            align-items: center;
-            background-color: rgba(255, 255, 255, 0.05);
-            border-radius: 20px;
-            padding: 5px 15px;
-            border: 1px solid transparent;
-            transition: border var(--transition);
-        }
-        .search-form:focus-within { border-color: var(--accent-color); }
-        .search-form input {
-            background: none; border: none; outline: none;
-            color: var(--text-main); padding: 5px; width: 150px;
-        }
-        .search-form button {
-            background: none; border: none; color: var(--text-muted); cursor: pointer;
-        }
-        .search-form button:hover { color: var(--accent-color); }
+        .cart-indicator:hover { background-color: var(--accent-color); color: var(--bg-dark); }
 
         /* Бургер-меню */
         .burger-btn {
@@ -120,137 +77,108 @@
             width: 30px; height: 21px; background: none; border: none; cursor: pointer; z-index: 1010;
         }
         .burger-btn span {
-            display: block; width: 100%; height: 3px;
-            background-color: var(--text-main); border-radius: 3px;
-            transition: transform 0.4s ease, opacity 0.4s ease;
+            display: block; width: 100%; height: 3px; background-color: var(--text-main);
+            border-radius: 3px; transition: transform 0.4s ease, opacity 0.4s ease;
         }
         .burger-btn.active span:nth-child(1) { transform: translateY(9px) rotate(45deg); background-color: var(--accent-color); }
         .burger-btn.active span:nth-child(2) { opacity: 0; }
         .burger-btn.active span:nth-child(3) { transform: translateY(-9px) rotate(-45deg); background-color: var(--accent-color); }
 
+        /* ================= МОДАЛЬНЕ ВІКНО КОШИКА ================= */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(5px);
+            display: flex; justify-content: center; align-items: center;
+            opacity: 0; visibility: hidden; transition: var(--transition); z-index: 2000;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-content {
+            background: var(--bg-surface); padding: 30px; border-radius: 12px;
+            width: 90%; max-width: 500px; border: 1px solid rgba(0, 255, 204, 0.3);
+            position: relative; box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+        }
+        .close-modal {
+            position: absolute; top: 15px; right: 20px; font-size: 1.8rem;
+            color: var(--text-muted); cursor: pointer; border: none; background: none;
+        }
+        .close-modal:hover { color: var(--accent-color); }
+        .cart-items-container { max-height: 300px; overflow-y: auto; margin: 20px 0; padding-right: 10px; }
+        .cart-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .cart-total {
+            display: flex; justify-content: space-between; font-size: 1.2rem;
+            font-weight: bold; margin-top: 20px; padding-top: 15px; border-top: 2px solid var(--accent-color);
+        }
+        .btn-checkout {
+            width: 100%; padding: 12px; margin-top: 20px; background-color: var(--accent-color);
+            color: var(--bg-dark); border: none; border-radius: 5px; font-weight: bold;
+            font-size: 1.1rem; cursor: pointer; transition: background var(--transition);
+        }
+        .btn-checkout:hover { background-color: var(--accent-hover); }
+
         /* ================= ДИЗАЙН ОСНОВНОГО КОНТЕНТУ ================= */
-        
-        /* Головний банер */
         .hero {
-            text-align: center;
-            padding: 80px 20px;
-            /* Використовуємо темний градієнт поверх фонової картинки для читабельності */
-            background: linear-gradient(rgba(18, 18, 18, 0.85), rgba(18, 18, 18, 0.95)), url('https://picsum.photos/id/119/1200/600') center/cover;
-            border-radius: 12px;
-            margin-bottom: 50px;
-            border: 1px solid rgba(0, 255, 204, 0.1);
+            text-align: center; padding: 80px 20px;
+            background: linear-gradient(rgba(18, 18, 18, 0.7), rgba(18, 18, 18, 0.95)), url('https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1091500/header.jpg') center/cover;
+            border-radius: 12px; margin-bottom: 50px; border: 1px solid rgba(0, 255, 204, 0.2);
         }
+        .hero h1 { font-size: 2.8rem; color: var(--accent-color); margin-bottom: 15px; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+        .hero p { font-size: 1.1rem; color: var(--text-main); max-width: 700px; margin: 0 auto; line-height: 1.6; text-shadow: 0 1px 5px rgba(0,0,0,0.8); }
 
-        .hero h1 {
-            font-size: 2.8rem;
-            color: var(--accent-color);
-            margin-bottom: 15px;
-        }
-
-        .hero p {
-            font-size: 1.1rem;
-            color: var(--text-muted);
-            max-width: 600px;
-            margin: 0 auto;
-            line-height: 1.6;
-        }
-
-        /* Сітка для карток (Grid) */
-        .section-title {
-            margin-bottom: 30px;
-            border-left: 4px solid var(--accent-color);
-            padding-left: 15px;
-            font-size: 1.8rem;
-        }
-
+        .section-title { margin: 50px 0 30px 0; border-left: 4px solid var(--accent-color); padding-left: 15px; font-size: 1.8rem; }
+        
         .grid-container {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 30px;
-            margin-bottom: 50px;
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px;
         }
 
-        /* Стилі карток */
+        /* Стилі карток товарів */
         .card {
-            background-color: var(--bg-surface);
-            border-radius: 10px;
-            overflow: hidden;
+            background-color: var(--bg-surface); border-radius: 10px; overflow: hidden;
             transition: transform var(--transition), box-shadow var(--transition);
-            border: 1px solid rgba(255,255,255,0.05);
-            display: flex;
-            flex-direction: column;
+            border: 1px solid rgba(255,255,255,0.05); display: flex; flex-direction: column; position: relative;
         }
-
-        .card:hover {
-            transform: translateY(-8px);
-            border-color: rgba(0, 255, 204, 0.3);
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+        .card:hover { transform: translateY(-5px); border-color: rgba(0, 255, 204, 0.3); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5); }
+        .card img { width: 100%; height: 160px; object-fit: cover; }
+        
+        /* Бейдж знижки/новинки */
+        .badge {
+            position: absolute; top: 10px; left: 10px; padding: 5px 10px;
+            border-radius: 5px; font-weight: bold; font-size: 0.8rem; z-index: 10;
         }
+        .badge.new { background-color: var(--accent-color); color: var(--bg-dark); }
+        .badge.sale { background-color: var(--discount-color); color: white; }
 
-        .card img {
-            width: 100%;
-            height: 200px;
-            object-fit: cover;
+        .card-content { padding: 20px; flex-grow: 1; display: flex; flex-direction: column; }
+        .card-content h3 { margin-bottom: 10px; color: var(--text-main); font-size: 1.2rem; }
+        .card-content p { color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; margin-bottom: 20px; flex-grow: 1; }
+
+        .product-footer { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+        .price-container { display: flex; flex-direction: column; }
+        .price { font-size: 1.3rem; font-weight: 700; color: var(--text-main); }
+        .old-price { font-size: 0.9rem; color: var(--text-muted); text-decoration: line-through; }
+
+        .btn-cart {
+            display: inline-block; padding: 8px 16px; background-color: var(--bg-dark);
+            color: var(--accent-color); border: 1px solid var(--accent-color); border-radius: 5px;
+            cursor: pointer; font-weight: 600; transition: all var(--transition);
         }
+        .btn-cart:hover { background-color: var(--accent-color); color: var(--bg-dark); }
+        .btn-cart.added { background-color: #28a745; color: white; border-color: #28a745; }
 
-        .card-content {
-            padding: 20px;
-            flex-grow: 1;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .card-content h3 {
-            margin-bottom: 10px;
-            color: var(--text-main);
-        }
-
-        .card-content p {
-            color: var(--text-muted);
-            font-size: 0.95rem;
-            line-height: 1.5;
-            margin-bottom: 20px;
-            flex-grow: 1;
-        }
-
-        /* Кнопка читати далі */
-        .btn {
-            display: inline-block;
-            padding: 10px 20px;
-            background-color: transparent;
-            color: var(--accent-color);
-            border: 1px solid var(--accent-color);
-            border-radius: 5px;
-            text-decoration: none;
-            text-align: center;
-            font-weight: 500;
-            transition: all var(--transition);
-        }
-
-        .btn:hover {
-            background-color: var(--accent-color);
-            color: var(--bg-dark);
-        }
-
-        /* ================= МЕДІА-ЗАПИТИ (Адаптивність) ================= */
-        @media (max-width: 992px) {
-            .nav-menu { gap: 15px; }
-            .nav-list { gap: 15px; }
-            .search-form input { width: 100px; }
-        }
-
+        /* ================= МЕДІА-ЗАПИТИ ================= */
+        @media (max-width: 992px) { .nav-menu { gap: 15px; } .nav-list { gap: 15px; } }
         @media (max-width: 768px) {
             .burger-btn { display: flex; }
             .nav-menu {
                 position: fixed; top: 0; right: -100%; width: 70%; height: 100vh;
                 background-color: var(--bg-surface); flex-direction: column; align-items: flex-start;
-                padding: 90px 30px 40px; box-shadow: -10px 0 30px rgba(0,0,0,0.5);
-                transition: right var(--transition); overflow-y: auto;
+                padding: 90px 30px 40px; box-shadow: -10px 0 30px rgba(0,0,0,0.5); transition: right var(--transition); overflow-y: auto;
             }
             .nav-menu.active { right: 0; }
             .nav-list { flex-direction: column; width: 100%; align-items: flex-start; gap: 20px; }
-            .search-form { width: 100%; margin-top: 30px; }
-            .search-form input { width: 100%; }
+            .cart-indicator { margin-top: 20px; width: 100%; justify-content: center; }
             .hero h1 { font-size: 2rem; }
         }
     </style>
@@ -260,69 +188,141 @@
     <header class="header">
         <nav class="nav-container">
             <a href="#" class="logo">Gamer<span>Store</span></a>
-
-            <button class="burger-btn">
-                <span></span><span></span><span></span>
-            </button>
-
+            <button class="burger-btn"><span></span><span></span><span></span></button>
             <div class="nav-menu">
                 <ul class="nav-list">
-                    <li><a href="#" class="nav-link active">Головна</a></li>
-                    <li><a href="#" class="nav-link">Каталог</a></li>
-                    <li><a href="#" class="nav-link">Гайди</a></li>
-                    <li><a href="#" class="nav-link">Залізо</a></li>
+                    <li><a href="#bestsellers" class="nav-link">Хіти</a></li>
+                    <li><a href="#new" class="nav-link">Новинки</a></li>
+                    <li><a href="#sales" class="nav-link">Знижки</a></li>
                 </ul>
-
-                <form class="search-form">
-                    <input type="search" placeholder="Пошук...">
-                    <button type="submit">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="11" cy="11" r="8"></circle>
-                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                        </svg>
-                    </button>
-                </form>
+                <div class="cart-indicator" id="open-cart-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="9" cy="21" r="1"></circle>
+                        <circle cx="20" cy="21" r="1"></circle>
+                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                    </svg>
+                    Кошик: <span id="cart-count">0</span>
+                </div>
             </div>
         </nav>
     </header>
 
+    <div class="modal-overlay" id="cart-modal">
+        <div class="modal-content">
+            <button class="close-modal" id="close-cart-btn">&times;</button>
+            <h2>Ваш кошик</h2>
+            <div class="cart-items-container" id="cart-items-list">
+                <p style="color: var(--text-muted); margin-top: 10px;">Кошик наразі порожній.</p>
+            </div>
+            <div class="cart-total">
+                <span>Разом до сплати:</span>
+                <span id="cart-total-price">0 ₴</span>
+            </div>
+            <button class="btn-checkout">Оформити замовлення</button>
+        </div>
+    </div>
+
     <main style="padding: 40px 20px; max-width: 1200px; margin: 0 auto;">
         
         <section class="hero">
-            <h1>Епіцентр ігрової культури</h1>
-            <p>Від глибоких сюжетів класичних відкритих світів до тонкощів виживання в суворих пісочницях. Розбираємо ігри та оптимізуємо залізо для максимального FPS.</p>
+            <h1>Поринь у нові світи</h1>
+            <p>Найкращий вибір ігор на будь-який смак: від хардкорних виживалок та темного фентезі до легендарних ретро-проектів.</p>
         </section>
 
-        <section>
-            <h2 class="section-title">Останні матеріали</h2>
-            
+        <section id="bestsellers">
+            <h2 class="section-title">Хіти продажів</h2>
             <div class="grid-container">
                 <article class="card">
-                    <img src="https://picsum.photos/id/366/600/400" alt="Пейзаж пустки">
+                    <img src="https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/335300/header.jpg" alt="Dark Souls II">
                     <div class="card-content">
-                        <h3>Еволюція відкритих світів</h3>
-                        <p>Чому пошук дрібних деталей на кшталт Super Tool Kit або дослідження покинутих міст в ізометрії досі захоплює більше, ніж сучасні блокбастери.</p>
-                        <a href="#" class="btn">Читати статтю</a>
+                        <h3>Dark Souls II: Scholar of the First Sin</h3>
+                        <p>Випробуйте свої сили у темному фентезі. Знайдіть легендарну Крижану рапіру та здолайте найскладніших босів.</p>
+                        <div class="product-footer">
+                            <span class="price">799 ₴</span>
+                            <button class="btn-cart" data-name="Dark Souls II" data-price="799">В кошик</button>
+                        </div>
                     </div>
                 </article>
 
                 <article class="card">
-                    <img src="https://picsum.photos/id/28/600/400" alt="Ліс">
+                    <img src="https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/38410/header.jpg" alt="Fallout 2">
                     <div class="card-content">
-                        <h3>Майстерність виживання</h3>
-                        <p>Основи приборкання, правильні рецепти кіблів та ефективне фермерство. Будуємо неприступну базу та виживаємо в найскладніших умовах.</p>
-                        <a href="#" class="btn">Читати статтю</a>
+                        <h3>Fallout 2</h3>
+                        <p>Еталонна класична RPG. Відшукайте G.E.C.K., зберіть Super Tool Kit та визначте долю постапокаліптичної пустки.</p>
+                        <div class="product-footer">
+                            <span class="price">249 ₴</span>
+                            <button class="btn-cart" data-name="Fallout 2" data-price="249">В кошик</button>
+                        </div>
                     </div>
                 </article>
 
                 <article class="card">
-                    <img src="https://picsum.photos/id/0/600/400" alt="Ноутбук">
+                    <img src="https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/346110/header.jpg" alt="ARK Survival Evolved">
                     <div class="card-content">
-                        <h3>Охолодження та оптимізація</h3>
-                        <p>Ноутбук гріється під навантаженням? Розбираємося з моніторингом температур, очищенням системних папок від сміття та налаштуванням охолодження.</p>
-                        <a href="#" class="btn">Читати статтю</a>
+                        <h3>ARK: Survival Evolved</h3>
+                        <p>Виживання серед динозаврів. Навчіться готувати кібли для приборкання могутніх істот та побудуйте неприступну базу.</p>
+                        <div class="product-footer">
+                            <span class="price">399 ₴</span>
+                            <button class="btn-cart" data-name="ARK: Survival Evolved" data-price="399">В кошик</button>
+                        </div>
                     </div>
                 </article>
+            </div>
+        </section>
+
+        <section id="new">
+            <h2 class="section-title">Новинки</h2>
+            <div class="grid-container">
+                <article class="card">
+                    <span class="badge new">Новинка</span>
+                    <img src="https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1091500/header.jpg" alt="Cyberpunk 2077">
+                    <div class="card-content">
+                        <h3>Cyberpunk 2077</h3>
+                        <p>Пригодницька рольова гра з відкритим світом у мегаполісі Найт-Сіті. Станьте найманцем і знайдіть імплант, що дарує безсмертя.</p>
+                        <div class="product-footer">
+                            <span class="price">1299 ₴</span>
+                            <button class="btn-cart" data-name="Cyberpunk 2077" data-price="1299">В кошик</button>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <section id="sales">
+            <h2 class="section-title">Гарячі знижки %</h2>
+            <div class="grid-container">
+                <article class="card">
+                    <span class="badge sale">-75%</span>
+                    <img src="https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/292030/header.jpg" alt="The Witcher 3">
+                    <div class="card-content">
+                        <h3>The Witcher 3: Wild Hunt</h3>
+                        <p>Станьте професійним вбивцею чудовиськ і вирушайте в епічну подорож, щоб знайти Дитя Призначення.</p>
+                        <div class="product-footer">
+                            <div class="price-container">
+                                <span class="old-price">1199 ₴</span>
+                                <span class="price" style="color: var(--discount-color);">299 ₴</span>
+                            </div>
+                            <button class="btn-cart" data-name="The Witcher 3" data-price="299">В кошик</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card">
+                    <span class="badge sale">-50%</span>
+                    <img src="https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/220/header.jpg" alt="Half-Life 2">
+                    <div class="card-content">
+                        <h3>Half-Life 2</h3>
+                        <p>Беріть монтіровку і приєднуйтесь до Ґордона Фрімена у боротьбі проти Альянсу в одному з найкращих шутерів усіх часів.</p>
+                        <div class="product-footer">
+                            <div class="price-container">
+                                <span class="old-price">225 ₴</span>
+                                <span class="price" style="color: var(--discount-color);">112 ₴</span>
+                            </div>
+                            <button class="btn-cart" data-name="Half-Life 2" data-price="112">В кошик</button>
+                        </div>
+                    </div>
+                </article>
+                
             </div>
         </section>
 
@@ -330,6 +330,7 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
+            // --- Мобільне меню ---
             const burgerBtn = document.querySelector('.burger-btn');
             const navMenu = document.querySelector('.nav-menu');
 
@@ -338,14 +339,78 @@
                 navMenu.classList.toggle('active');
             });
 
-            document.querySelectorAll('.nav-link').forEach(link => {
-                link.addEventListener('click', () => {
-                    if (window.innerWidth <= 768) {
-                        burgerBtn.classList.remove('active');
-                        navMenu.classList.remove('active');
-                    }
+            // --- Логіка кошика ---
+            let cart = [];
+            const cartModal = document.getElementById('cart-modal');
+            const openCartBtn = document.getElementById('open-cart-btn');
+            const closeCartBtn = document.getElementById('close-cart-btn');
+            const cartItemsList = document.getElementById('cart-items-list');
+            const cartTotalPrice = document.getElementById('cart-total-price');
+            const cartCountElement = document.getElementById('cart-count');
+
+            // Відкрити/Закрити модальне вікно
+            openCartBtn.addEventListener('click', () => {
+                renderCart();
+                cartModal.classList.add('active');
+            });
+
+            closeCartBtn.addEventListener('click', () => {
+                cartModal.classList.remove('active');
+            });
+
+            // Закриття по кліку поза вікном
+            cartModal.addEventListener('click', (e) => {
+                if (e.target === cartModal) {
+                    cartModal.classList.remove('active');
+                }
+            });
+
+            // Додавання товарів
+            const addToCartButtons = document.querySelectorAll('.btn-cart');
+            addToCartButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const itemName = this.getAttribute('data-name');
+                    const itemPrice = parseInt(this.getAttribute('data-price'));
+
+                    // Додаємо в масив
+                    cart.push({ name: itemName, price: itemPrice });
+                    
+                    // Оновлюємо лічильник у шапці
+                    cartCountElement.textContent = cart.length;
+
+                    // Анімація кнопки
+                    const originalText = this.textContent;
+                    this.textContent = 'У кошику!';
+                    this.classList.add('added');
+
+                    setTimeout(() => {
+                        this.textContent = originalText;
+                        this.classList.remove('added');
+                    }, 1500);
                 });
             });
+
+            // Функція відмальовки списку товарів у кошику
+            function renderCart() {
+                cartItemsList.innerHTML = '';
+                let total = 0;
+
+                if (cart.length === 0) {
+                    cartItemsList.innerHTML = '<p style="color: var(--text-muted); margin-top: 10px;">Кошик наразі порожній.</p>';
+                } else {
+                    cart.forEach(item => {
+                        total += item.price;
+                        const itemDiv = document.createElement('div');
+                        itemDiv.className = 'cart-item';
+                        itemDiv.innerHTML = `
+                            <span style="font-weight: 500;">${item.name}</span>
+                            <span style="color: var(--accent-color); font-weight: bold;">${item.price} ₴</span>
+                        `;
+                        cartItemsList.appendChild(itemDiv);
+                    });
+                }
+                cartTotalPrice.textContent = total + ' ₴';
+            }
         });
     </script>
 </body>
